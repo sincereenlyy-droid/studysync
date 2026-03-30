@@ -1,0 +1,53 @@
+import streamlit as st
+import pandas as pd
+from datetime import date
+import os
+
+st.title("Assignment Hub")
+
+FILE = "my_tasks.csv"
+
+# load data
+if "assignments" not in st.session_state:
+    if os.path.exists(FILE):
+        data = pd.read_csv(FILE)
+        data["date"] = pd.to_datetime(data["date"]).dt.date
+        st.session_state.assignments = data.to_dict("records")
+    else:
+        st.session_state.assignments = []
+
+if "editing_index" not in st.session_state:
+    st.session_state.editing_index = None
+
+# button to go add page
+if st.button("Add"):
+    st.session_state.editing_index = None
+    st.switch_page("pages/1_Add_Assignment.py")
+
+st.write("-----")
+
+# show assignments
+for i in range(len(st.session_state.assignments)):
+
+    task = st.session_state.assignments[i]
+
+    st.write("Title:", task["title"])
+    st.write("Course:", task["course"])
+    st.write("Date:", task["date"])
+
+    # simple status
+    days = (task["date"] - date.today()).days
+    st.write("Days left:", days)
+
+    # edit
+    if st.button("Edit", key="e"+str(i)):
+        st.session_state.editing_index = i
+        st.switch_page("pages/1_Add_Assignment.py")
+
+    # delete
+    if st.button("Delete", key="d"+str(i)):
+        st.session_state.assignments.pop(i)
+        pd.DataFrame(st.session_state.assignments).to_csv(FILE, index=False)
+        st.rerun()
+
+    st.write("-----")
